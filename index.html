@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>위반 내역 등록 시스템</title>
+    <style>
+        /* 변수 설정: 라이트모드 기본값 */
+        :root {
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+            --input-bg: #ffffff;
+            --input-border: #dddddd;
+            --accent-color: #007bff;
+            --accent-hover: #0056b3;
+            --label-color: #666666;
+        }
+
+        /* 다크모드 전용 변수 */
+        [data-theme='dark'] {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --text-color: #e0e0e0;
+            --input-bg: #2d2d2d;
+            --input-border: #444444;
+            --accent-color: #bb86fc;
+            --accent-hover: #9965f4;
+            --label-color: #aaaaaa;
+        }
+
+        body {
+            font-family: 'Pretendard', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        /* 다크모드 토글 버튼 위치 */
+        .theme-toggle-wrapper {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+        }
+
+        #theme-toggle-btn {
+            padding: 8px 15px;
+            cursor: pointer;
+            border-radius: 20px;
+            border: 1px solid var(--input-border);
+            background-color: var(--card-bg);
+            color: var(--text-color);
+            font-weight: bold;
+            font-size: 14px;
+            transition: 0.3s;
+        }
+
+        .container {
+            background-color: var(--card-bg);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            width: 320px;
+            border: 1px solid var(--input-border);
+            transition: 0.3s;
+        }
+
+        h2 { text-align: center; margin-bottom: 25px; color: var(--accent-color); }
+        label { display: block; margin-bottom: 8px; font-size: 13px; color: var(--label-color); }
+        
+        input, select {
+            width: 100%; padding: 12px; margin-bottom: 20px;
+            background-color: var(--input-bg); border: 1px solid var(--input-border);
+            border-radius: 6px; color: var(--text-color); box-sizing: border-box; outline: none;
+        }
+
+        button#submitBtn {
+            width: 100%; padding: 14px; background-color: var(--accent-color);
+            color: white; border: none; border-radius: 6px;
+            cursor: pointer; font-size: 16px; font-weight: bold;
+        }
+
+        [data-theme='dark'] button#submitBtn { color: #121212; }
+
+        button#submitBtn:hover { background-color: var(--accent-hover); }
+    </style>
+</head>
+<body>
+
+<div class="theme-toggle-wrapper">
+    <button id="theme-toggle-btn">테마 변경 🌙</button>
+</div>
+
+<div class="container">
+    <h2>위반 내역 등록</h2>
+    
+    <form id="violationForm">
+        <label>관리 고유번호</label>
+        <input type="text" name="id" id="idInput" placeholder="숫자 입력" required>
+
+        <label>대상자 성함</label>
+        <input type="text" name="name" id="nameInput" placeholder="이름 입력" required>
+
+        <label>위반 내용 지정</label>
+        <select name="violation" id="violationSelect" required>
+            <option value="" disabled selected>항목을 선택하세요</option>
+            <option value="판매 정지 기간중 판매">판매 정지 기간중 판매</option>
+            <option value="중복 판매">중복 판매</option>
+            <option value="내부공지 미숙지">내부공지 미숙지</option>
+            <option value="서비스">서비스</option>
+            <option value="마공포 미작성">마공포 미작성</option>
+            <option value="공계 미입금">공계 미입금</option>
+            <option value="내부 법률 미숙지">내부 법률 미숙지</option>
+            <option value="아이템 미지급">아이템 미지급</option>
+            <option value="마공포 실수">마공포 실수</option>
+            <option value="지상대기">지상대기</option>
+            <option value="피크중 무전방 미참여">피크중 무전방 미참여</option>
+            <option value="클럽외 주류 판매">클럽외 주류 판매</option>
+            <option value="공계입금 실수">공계입금 실수</option>
+
+        </select>
+
+        <button type="submit" id="submitBtn">등록하기</button>
+    </form>
+</div>
+
+<script>
+    const form = document.getElementById('violationForm');
+    const btn = document.getElementById('submitBtn');
+    const themeBtn = document.getElementById('theme-toggle-btn');
+    
+    // 1. 본인의 구글 웹 앱 URL을 여기에 넣으세요
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbwz9oNU9RW7433q6_Bq6A2NVO4KilCLY7XvCb7w3bMMapKN0ilsIpOD3iZbuqIiilHa3A/exec";
+
+    // 2. 테마 전환 로직
+    const currentTheme = localStorage.getItem('theme') || 'light';
+    document.documentElement.setAttribute('data-theme', currentTheme);
+    updateThemeButton(currentTheme);
+
+    themeBtn.addEventListener('click', () => {
+        let theme = document.documentElement.getAttribute('data-theme');
+        let newTheme = theme === 'light' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', newTheme);
+        localStorage.setItem('theme', newTheme);
+        updateThemeButton(newTheme);
+    });
+
+    function updateThemeButton(theme) {
+        themeBtn.innerText = theme === 'light' ? '모드 변경 🌙' : '모드 변경 ☀️';
+    }
+
+    // 3. 데이터 전송 로직
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        btn.disabled = true;
+        btn.innerText = "등록 중...";
+
+        const formData = new FormData(form);
+        const payload = new URLSearchParams(formData);
+
+        fetch(GAS_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            body: payload
+        })
+        .then(() => {
+            alert("성공적으로 등록되었습니다!");
+            form.reset();
+            btn.disabled = false;
+            btn.innerText = "등록하기";
+        })
+        .catch(error => {
+            alert("오류가 발생했습니다.");
+            btn.disabled = false;
+            btn.innerText = "등록하기";
+        });
+    });
+</script>
+
+</body>
+</html>
